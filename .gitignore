@@ -1,0 +1,12 @@
+# Virtual environment: rebuild it from requirements.txt
+.venv/
+
+# Secrets, such as the Gemini API key
+.env
+
+# Downloaded data: can be fetched again
+data/
+
+# Python and pytest leftovers
+__pycache__/
+.pytest_cache/
