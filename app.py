@@ -13,7 +13,8 @@ SLIM, WIDE = 704, 1200  # section widths in pixels
 
 
 @st.cache_data
-def load_results():
+def load_results(last_changed):
+    """Read the results. Streamlit remembers them until last_changed is different."""
     schedules = pd.read_csv(RESULTS / "schedules.csv", parse_dates=["start_time"])
     profits = pd.read_csv(RESULTS / "profits.csv", index_col="day")
     return schedules, profits
@@ -75,7 +76,8 @@ def centred(width):
     return st.container(horizontal_alignment="center").container(width=width)
 
 
-schedules, profits = load_results()
+last_changed = [(RESULTS / name).stat().st_mtime for name in ("schedules.csv", "profits.csv")]
+schedules, profits = load_results(last_changed)
 totals = profits.sum()
 
 st.set_page_config(page_title="Can an AI trade a battery?", page_icon="🔋", layout="wide")

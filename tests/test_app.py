@@ -2,7 +2,11 @@
 
 import datetime
 import json
+import os
+import shutil
+from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -82,3 +86,20 @@ def test_both_charts_use_the_same_price_scale(page):
 
     assert ranges[0] is not None
     assert ranges[0] == ranges[1]
+
+
+def test_picks_up_new_results_without_a_restart(tmp_path):
+    project = Path(__file__).parent.parent
+    shutil.copy(project / "app.py", tmp_path)
+    shutil.copytree(project / "results", tmp_path / "results")
+    page = AppTest.from_file(str(tmp_path / "app.py"), default_timeout=30).run()
+    assert len(page.dataframe[0].value) == 6
+
+    # Save new results with one strategy fewer, as if compare.py had been run again.
+    profits = tmp_path / "results" / "profits.csv"
+    pd.read_csv(profits, index_col="day").drop(columns="Optimiser (yesterday)").to_csv(profits)
+    os.utime(profits, (2_000_000_000, 2_000_000_000))
+    page.run()
+
+    assert not page.exception
+    assert len(page.dataframe[0].value) == 5
