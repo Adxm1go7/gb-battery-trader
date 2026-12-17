@@ -94,18 +94,18 @@ tests/
 **Understand:** why can a forecast with a bigger price error still make more money?
 
 ### 6. LLM trader
-- [ ] Give Gemini the same forecast and inputs as the optimiser. Ask for a JSON schedule
-- [ ] Check every reply in code. Retry once, then make no trade and count it as a failure
-- [ ] Save every prompt and reply, so reruns are free and repeatable
-- [ ] Keep the API key in `.env`, listed in `.gitignore`
+- [x] Give the LLM (Gemma 4 12B locally; Gemini optional) the same forecast and inputs as the optimiser. Ask for a JSON schedule
+- [x] Check every reply in code. Retry once, then make no trade and count it as a failure
+- [x] Save every prompt and reply, so reruns are free and repeatable
+- [x] Keep the API key in `.env`, listed in `.gitignore`
 
 **Check first:** the chosen model's training cutoff and free-tier limits. They decide how many days you can test.
 **Tests:** broken JSON, the wrong number of half-hours and illegal schedules all end in no trade, not a crash.
 **Understand:** why test only on days after the training cutoff?
 
 ### 7. Compare and write up
-- [ ] Run every strategy on the same days, all after the LLM's training cutoff
-- [ ] Report total profit, share of the ceiling captured, losing days and LLM failures
+- [x] Run every strategy on the same days, all after the LLM's training cutoff
+- [x] Report total profit, share of the ceiling captured, losing days and LLM failures
 - [ ] LLM explains why days won or lost, using numbers calculated by code
 - [ ] README: question, method, results, limitations, screenshots
 

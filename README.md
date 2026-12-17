@@ -12,12 +12,13 @@ Tested on 343 days (16 Dec 2025 to 15 Dec 2026). The year before was used only f
 | Optimiser with yesterday's prices | £1.05m | 56% | 56 |
 | Optimiser with ML forecast | £1.32m | 70% | 36 |
 | Optimiser with ML + auction prices | £1.50m | 80% | 28 |
+| LLM (Gemma 4 12B, run locally) | £1.14m | 61% | 59 |
 | **Optimiser with day-ahead auction prices** | **£1.54m** | **83%** | **20** |
 | Best possible (knows prices in advance) | £1.87m | 100% | 0 |
 
 **Main finding:** the random forest more than doubled the fixed rule's profit, but didn't beat the day-ahead auction price, which already contains most of the same information. Adding the model to the auction price didn't help either.
 
-**In progress:** an LLM trader (Gemma 4 12B, run locally), given the same information as the optimisers.
+**LLM finding:** Gemma 4 12B saw the same table as the optimisers, including the auction prices and the ML forecast, yet did worse than following either one. It traded 4 slots on nearly every day, even when the price gap couldn't cover the 15% energy loss. Its first plan broke the battery's rules on 15 of 343 days; each was fixed on one retry.
 
 ## How it works
 
@@ -57,7 +58,7 @@ streamlit run app.py               # open the dashboard
 pytest                             # run the tests
 ```
 
-The LLM trader needs [Ollama](https://ollama.com) and `ollama pull gemma4:12b`, then `python -m src.llm gemma`.
+The LLM's replies are saved in `results/`, so the steps above repeat its results without running it. To ask it again, install [Ollama](https://ollama.com), run `ollama pull gemma4:12b`, then `python -m src.llm gemma`.
 
 ## Code
 
@@ -72,7 +73,7 @@ The LLM trader needs [Ollama](https://ollama.com) and `ollama pull gemma4:12b`, 
 | `src/llm.py` | LLM trader |
 | `app.py` | Streamlit dashboard |
 
-**Built with:** Python, pandas, SQLite, scikit-learn, Streamlit, Plotly, Ollama.
+**Built with:** Python, pandas, SQLite, scikit-learn, Streamlit, Plotly, Ollama, Gemma 4 12B.
 
 ## Data
 

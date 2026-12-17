@@ -25,7 +25,7 @@ def shown(page):
 def test_ranks_every_strategy_over_the_whole_test(page):
     results = page.dataframe[0].value.set_index("Strategy")
 
-    assert len(results) == 6
+    assert len(results) == 7
     assert results.loc["Best possible", "Profit"] == "£1,869,619"
     assert results.loc["Optimiser (auction)", "Share of best possible"] == pytest.approx(82.6, abs=0.1)
     assert results.loc["Fixed-time rule", "Losing days"] == 104
@@ -93,7 +93,7 @@ def test_picks_up_new_results_without_a_restart(tmp_path):
     shutil.copy(project / "app.py", tmp_path)
     shutil.copytree(project / "results", tmp_path / "results")
     page = AppTest.from_file(str(tmp_path / "app.py"), default_timeout=30).run()
-    assert len(page.dataframe[0].value) == 6
+    assert len(page.dataframe[0].value) == 7
 
     # Save new results with one strategy fewer, as if compare.py had been run again.
     profits = tmp_path / "results" / "profits.csv"
@@ -102,7 +102,7 @@ def test_picks_up_new_results_without_a_restart(tmp_path):
     page.run()
 
     assert not page.exception
-    assert len(page.dataframe[0].value) == 5
+    assert len(page.dataframe[0].value) == 6
 
 
 def test_explains_every_strategy_in_the_table(page):
@@ -115,3 +115,14 @@ def test_credits_both_data_sources(page):
     footer = page.caption[-1].value
     assert "Elexon" in footer
     assert "National Energy System Operator" in footer
+
+
+def test_reports_how_often_the_llm_broke_the_rules(page):
+    text = " ".join(block.value for block in page.markdown)
+    assert "15 of 343 days" in text
+    assert "failed on 0" in text
+
+
+def test_results_are_ranked_by_share_of_best_possible(page):
+    shares = list(page.dataframe[0].value["Share of best possible"])
+    assert shares == sorted(shares, reverse=True)

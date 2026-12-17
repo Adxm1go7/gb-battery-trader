@@ -138,3 +138,25 @@ def test_each_model_is_only_tested_after_its_training_data_ends():
 
     assert LLMS["gemma"]["first_day"] == "2025-12-16"  # training data ends January 2025
     assert LLMS["gemini"]["first_day"] == "2026-04-01"  # training data ends March 2026
+
+
+def test_run_records_each_half_hour_and_whether_it_needed_a_retry():
+    from src import db
+    from src.llm import run
+
+    conn = db.connect(":memory:")
+    days = {
+        "2026-12-07": pd.Series(80.0, index=half_hours("2026-12-07")),
+        "2026-12-08": pd.Series(80.0, index=half_hours("2026-12-08")),
+    }
+    llm = FakeLLM(reply([1], [48]), reply([48], [1]), reply([2], [3]))
+
+    table = run(conn, days, llm)
+
+    assert len(table) == 96
+    assert list(table.columns) == ["start_time", "day", "action", "retried", "failed"]
+    first, second = table.groupby("day")
+    assert list(first[1]["action"][[0, 47]]) == [1, -1]
+    assert list(second[1]["action"][1:3]) == [1, -1]
+    assert list(table.groupby("day")["retried"].first()) == [False, True]
+    assert not table["failed"].any()

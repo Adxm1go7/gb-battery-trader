@@ -18,6 +18,10 @@ EXPLANATIONS = {
     "demand, wind and solar forecasts, the time and recent prices.",
     "Optimiser (ML + auction)": "gives the same model the auction prices too, to test whether it "
     "knows anything the auction doesn't.",
+    "LLM (Gemma 4 12B)": "Google's Gemma 4 12B, run on a home graphics card. It reads the same "
+    "table as the optimisers (auction prices, ML forecast, recent prices, and demand, wind and solar "
+    "forecasts) and picks the times itself.",
+    "LLM (Gemini 3.8 Flash)": "Google's Gemini 3.8 Flash, online. It gets the same question as Gemma.",
     "Best possible": "sees the real prices in advance. This is impossible in real life, but it "
     "shows the most any strategy here could make.",
 }
@@ -29,7 +33,8 @@ def load_results(last_changed):
     """Read the results. Streamlit remembers them until last_changed is different."""
     schedules = pd.read_csv(RESULTS / "schedules.csv", parse_dates=["start_time"])
     profits = pd.read_csv(RESULTS / "profits.csv", index_col="day")
-    return schedules, profits
+    llm_summary = pd.read_csv(RESULTS / "llm_summary.csv", index_col="strategy")
+    return schedules, profits, llm_summary
 
 
 def pounds(amount):
@@ -88,9 +93,11 @@ def centred(width):
     return st.container(horizontal_alignment="center").container(width=width)
 
 
-last_changed = [(RESULTS / name).stat().st_mtime for name in ("schedules.csv", "profits.csv")]
-schedules, profits = load_results(last_changed)
-totals = profits.sum()
+last_changed = [
+    (RESULTS / name).stat().st_mtime for name in ("schedules.csv", "profits.csv", "llm_summary.csv")
+]
+schedules, profits, llm_summary = load_results(last_changed)
+totals = profits.sum().sort_values(ascending=False)  # best first
 
 st.set_page_config(page_title="Can an AI trade a battery?", page_icon="🔋", layout="wide")
 with centred(SLIM):
@@ -112,7 +119,7 @@ with centred(SLIM):
             "Strategy": totals.index,
             "Profit": totals.map(pounds),
             "Share of best possible": totals / totals[BEST] * 100,
-            "Losing days": (profits < 0).sum(),
+            "Losing days": (profits < 0).sum()[totals.index],  # same order as totals
         }),
         hide_index=True,
         column_config={
@@ -121,6 +128,12 @@ with centred(SLIM):
     )
     st.markdown("**What each strategy does**")
     st.markdown("\n".join(f"- **{name}:** {EXPLANATIONS[name]}" for name in totals.index))
+    for name, llm in llm_summary.iterrows():
+        st.markdown(
+            f"**{name}** had to follow the battery's rules. On {llm['retried']} of {llm['days']} days its "
+            f"first plan broke a rule, so it was told why and asked again. It failed on {llm['failed']} "
+            "days, which count as no trade."
+        )
     st.markdown(
         "All four optimisers pick the most profitable times for the prices they expect. "
         "Only the price forecast is different, so the table shows which forecast is most useful."

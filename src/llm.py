@@ -162,9 +162,18 @@ def ask_gemini(model, prompt):
 
 # Each model is tested only on days after its training data ends, so it can't remember them.
 LLMS = {
-    "gemma": {"model": "gemma4:12b", "ask": ask_ollama, "first_day": "2025-12-16"},
-    "gemini": {"model": "gemini-3.8-flash", "ask": ask_gemini, "first_day": "2026-04-01"},
+    "gemma": {
+        "name": "LLM (Gemma 4 12B)", "model": "gemma4:12b", "ask": ask_ollama, "first_day": "2025-12-16",
+    },
+    "gemini": {
+        "name": "LLM (Gemini 3.8 Flash)", "model": "gemini-3.8-flash", "ask": ask_gemini,
+        "first_day": "2026-04-01",
+    },
 }
+
+
+def schedules_file(key):
+    return Path(f"results/llm_{key}.csv")
 
 
 def llm_days(first_day):
@@ -172,6 +181,31 @@ def llm_days(first_day):
     results = pd.read_csv(SCHEDULES, parse_dates=["start_time"], index_col="start_time")
     results = results[results["day"] >= first_day]
     return {day: table["Optimiser (ML) forecast"] for day, table in results.groupby("day")}
+
+
+def run(conn, days, ask):
+    """Ask about every day and return one row per half-hour, noting retries and failures.
+
+    days maps each day to its ML forecast.
+    """
+    tables = []
+    for number, (day, ml_forecast) in enumerate(days.items(), start=1):
+        inputs = model_inputs(conn, day)
+        inputs["ml_forecast"] = ml_forecast
+
+        questions = []
+        def counted(prompt):
+            questions.append(prompt)
+            return ask(prompt)
+
+        schedule, failed = choose_schedule(counted, build_prompt(inputs), len(inputs))
+        tables.append(pd.DataFrame({
+            "start_time": inputs.index, "day": day, "action": schedule,
+            "retried": len(questions) > 1, "failed": failed,
+        }))
+        note = " (failed, no trade)" if failed else " (needed a retry)" if len(questions) > 1 else ""
+        print(f"{number}/{len(days)} {day}{note}")
+    return pd.concat(tables, ignore_index=True)
 
 
 if __name__ == "__main__":
@@ -189,12 +223,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         days = dict(list(days.items())[: int(sys.argv[2])])
 
-    failures = 0
-    for number, (day, ml_forecast) in enumerate(days.items(), start=1):
-        inputs = model_inputs(conn, day)
-        inputs["ml_forecast"] = ml_forecast
-        schedule, failed = choose_schedule(ask, build_prompt(inputs), len(inputs))
-        failures += failed
-        profit = simulate(db.prices_for(conn, day), schedule, Battery())
-        print(f"{number}/{len(days)} {day}: profit {profit:.0f}{' (failed, no trade)' if failed else ''}")
-    print(f"Finished. {failures} of {len(days)} days failed")
+    table = run(conn, days, ask)
+    table.to_csv(schedules_file(sys.argv[1]), index=False)
+
+    per_day = table.groupby("day")[["retried", "failed"]].first().sum()
+    print(f"Finished. {per_day['retried']} needed a retry and {per_day['failed']} failed, "
+          f"out of {len(days)} days. Saved to {schedules_file(sys.argv[1])}")

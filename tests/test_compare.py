@@ -49,3 +49,17 @@ def test_schedules_have_one_row_per_half_hour_with_forecasts(results):
     assert len(schedules) == 48
     assert list(schedules["Fixed-time rule"][4:8]) == [1, 1, 1, 1]
     assert list(schedules["Optimiser (good) forecast"][9:11]) == [50.0, 100.0]
+
+
+def test_llm_schedules_are_scored_on_actual_prices():
+    times = half_hours(DAY)
+    conn = db.connect(":memory:")
+    db.save_prices(conn, pd.DataFrame({"start_time": times, "price": [50.0] * 10 + [100.0] * 38}))
+    forecasts = pd.DataFrame({"good": 1.0}, index=times)
+    llm = {"LLM (test)": pd.Series([1] * 4 + [0] * 40 + [-1] * 4, index=times)}
+
+    schedules, profits = compare(conn, [DAY], forecasts, llm)
+
+    assert list(profits.columns) == ["Fixed-time rule", "Optimiser (good)", "LLM (test)", "Best possible"]
+    assert profits.loc[DAY, "LLM (test)"] == pytest.approx(3500)
+    assert list(schedules["LLM (test)"][:5]) == [1, 1, 1, 1, 0]
