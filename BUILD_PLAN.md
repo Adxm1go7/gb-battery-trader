@@ -58,10 +58,10 @@ tests/
 **Understand:** why are prices usually higher in the early evening?
 
 ### 2. Simulator and strategies
-- [ ] `Battery` dataclass: 100 MWh, 50 MW, 85% efficiency
-- [ ] `simulate(prices, schedule, battery) -> profit`. A schedule has one value per half-hour: `1` charge, `0` idle, `-1` discharge. Reject illegal schedules
-- [ ] `rule_schedule(day)`: charge 02:00-04:00, discharge 17:00-19:00 UK time
-- [ ] `best_schedule(prices, battery)`: try every split of the day, pairing the cheapest half-hours before it with the dearest after it. Keep only profitable pairs, up to 4
+- [x] `Battery` dataclass: 100 MWh, 50 MW, 85% efficiency
+- [x] `simulate(prices, schedule, battery) -> profit`. A schedule has one value per half-hour: `1` charge, `0` idle, `-1` discharge. Reject illegal schedules
+- [x] `rule_schedule(day)`: charge 02:00-04:00, discharge 17:00-19:00 UK time
+- [x] `best_schedule(prices, battery)`: try every split of the day, pairing the cheapest half-hours before it with the dearest after it. Keep only profitable pairs, up to 4
 
 **Tests:** buying at £50 and selling at £100 makes £3,500. Flat prices mean no trade. Negative prices work. Discharging before charging is rejected. 46 and 50 half-hour days work.
 **Understand:** why must the selling price be about 18% above the buying price?
