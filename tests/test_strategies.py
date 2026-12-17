@@ -30,7 +30,7 @@ def test_rule_uses_the_same_uk_times_every_day(date, count):
     assert [t for t, s in zip(uk, schedule) if s == -1] == ["17:00", "17:30", "18:00", "18:30"]
 
 
-def test_best_buys_cheapest_and_sells_dearest():
+def test_best_buys_cheapest_and_sells_priciest():
     prices = [90, 50, 50, 50, 50, 90, 100, 100, 100, 100, 90]
     assert best_schedule(prices, BATTERY) == [0, 1, 1, 1, 1, 0, -1, -1, -1, -1, 0]
 

@@ -62,7 +62,7 @@ tests/
 - [x] `Battery` dataclass: 100 MWh, 50 MW, 85% efficiency
 - [x] `simulate(prices, schedule, battery) -> profit`. A schedule has one value per half-hour: `1` charge, `0` idle, `-1` discharge. Reject illegal schedules
 - [x] `rule_schedule(day)`: charge 02:00-04:00, discharge 17:00-19:00 UK time
-- [x] `best_schedule(prices, battery)`: try every split of the day, pairing the cheapest half-hours before it with the dearest after it. Keep only profitable pairs, up to 4
+- [x] `best_schedule(prices, battery)`: try every split of the day, pairing the cheapest half-hours before it with the priciest after it. Keep only profitable pairs, up to 4
 
 **Tests:** buying at £50 and selling at £100 makes £3,500. Flat prices mean no trade. Negative prices work. Discharging before charging is rejected. 46 and 50 half-hour days work.
 **Understand:** why must the selling price be about 18% above the buying price?
@@ -79,7 +79,7 @@ tests/
 **Understand:** what is data leakage, and how does `publish_time` prevent it?
 
 ### 4. Dashboard: first version to show people
-- [ ] Streamlit page: pick a day, see prices, battery activity and profit for the rule and the ceiling
+- [x] Streamlit page: pick a day, see prices, battery activity and profit for the rule and the ceiling
 - [ ] Put it online, reading a small results file instead of the full database
 
 **Done when:** a public link works. It can go on your CV from here.

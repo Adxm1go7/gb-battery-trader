@@ -21,10 +21,10 @@ def best_schedule(prices, battery):
 
     for split in slots:  # charge before the split, discharge from it onwards
         cheapest = sorted(slots[:split], key=lambda i: prices[i])
-        dearest = sorted(slots[split:], key=lambda i: prices[i], reverse=True)
+        priciest = sorted(slots[split:], key=lambda i: prices[i], reverse=True)
 
         profit, trades = 0, []
-        for buy, sell in list(zip(cheapest, dearest))[: battery.slots_to_fill]:
+        for buy, sell in list(zip(cheapest, priciest))[: battery.slots_to_fill]:
             gain = prices[sell] * battery.sold_per_slot - prices[buy] * battery.bought_per_slot
             if gain <= 0:
                 break
