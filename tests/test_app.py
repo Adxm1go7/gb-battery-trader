@@ -18,18 +18,22 @@ def shown(page):
     return {metric.label: metric.value for metric in page.metric}
 
 
-def test_shows_the_two_year_totals(page):
-    assert shown(page)["Fixed-time rule, all days"] == "£1.43m"
-    assert shown(page)["Best possible, all days"] == "£3.56m"
-    assert shown(page)["Share captured by the rule"] == "40%"
+def test_ranks_every_strategy_over_the_whole_test(page):
+    results = page.dataframe[0].value.set_index("Strategy")
+
+    assert len(results) == 6
+    assert results.loc["Best possible", "Profit"] == "£1,869,619"
+    assert results.loc["Optimiser (auction)", "Share of best possible"] == pytest.approx(82.6, abs=0.1)
+    assert results.loc["Fixed-time rule", "Losing days"] == 104
 
 
 def test_shows_the_profit_for_the_chosen_day(page):
-    page.date_input[0].set_value(datetime.date(2026, 12, 12)).run()
+    page.date_input[0].set_value(datetime.date(2026, 11, 14))
+    page.selectbox[0].set_value("Fixed-time rule").run()
 
     assert not page.exception
-    assert shown(page)["Fixed-time rule"] == "-£1,356"
-    assert shown(page)["Best possible"] == "£193"
+    assert shown(page)["Fixed-time rule"] == "-£2,338"
+    assert shown(page)["Best possible"] == "£100"
 
 
 def test_explains_when_a_day_has_missing_data(page):
@@ -40,7 +44,7 @@ def test_explains_when_a_day_has_missing_data(page):
     assert "Best possible" not in shown(page)
 
 
-@pytest.mark.parametrize("day", [datetime.date(2026, 3, 29), datetime.date(2025, 10, 26)])
+@pytest.mark.parametrize("day", [datetime.date(2026, 3, 29), datetime.date(2026, 10, 25)])
 def test_works_when_the_clocks_change(page, day):
     page.date_input[0].set_value(day).run()
 
@@ -49,20 +53,31 @@ def test_works_when_the_clocks_change(page, day):
 
 
 def test_compares_two_strategies_side_by_side(page):
-    assert [box.value for box in page.selectbox] == ["Fixed-time rule", "Best possible"]
+    assert [box.value for box in page.selectbox] == ["Optimiser (ML)", "Best possible"]
     assert len(page.get("plotly_chart")) == 2
 
 
 def test_either_side_can_show_any_strategy(page):
-    page.date_input[0].set_value(datetime.date(2026, 12, 12))
+    page.date_input[0].set_value(datetime.date(2026, 11, 14))
     page.selectbox[0].set_value("Best possible").run()
 
     assert not page.exception  # both sides now show the same strategy
-    assert [m.value for m in page.metric if m.label == "Best possible"] == ["£193", "£193"]
+    assert [m.value for m in page.metric if m.label == "Best possible"] == ["£100", "£100"]
+
+
+def charts_on(page):
+    return [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
+
+
+def test_only_optimisers_show_a_forecast_line(page):
+    lines = [[line["name"] for line in chart["data"]] for chart in charts_on(page)]
+
+    assert "Forecast price" in lines[0]  # Optimiser (ML)
+    assert "Forecast price" not in lines[1]  # Best possible
 
 
 def test_both_charts_use_the_same_price_scale(page):
-    charts = [json.loads(chart.proto.spec) for chart in page.get("plotly_chart")]
+    charts = charts_on(page)
     ranges = [chart["layout"]["yaxis"].get("range") for chart in charts]
 
     assert ranges[0] is not None

@@ -22,6 +22,9 @@ def load(conn, start, end):
         _download(conn, f"solar {week_start} to {week_end}",
                   lambda: db.save_forecasts(conn, "solar", fetch.fetch_solar_forecast(week_start, week_end)))
 
+    _download(conn, f"auction {start} to {end}",
+              lambda: db.save_forecasts(conn, "auction", fetch.fetch_auction_prices(_add_days(start, -1), end)))
+
     for day in _days(start, end):
         _download(conn, f"demand {day}",
                   lambda: db.save_forecasts(conn, "demand", fetch.fetch_demand_forecast(day)))

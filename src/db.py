@@ -6,7 +6,7 @@ import pandas as pd
 
 from src.days import decision_time, half_hours
 
-FORECASTS = ["demand", "wind", "solar"]
+FORECASTS = ["demand", "wind", "solar", "auction"]
 
 # The primary keys stop the same row being stored twice.
 TABLES = """
@@ -74,9 +74,22 @@ def inputs_for(conn, day):
         )
         inputs[kind] = _to_series(rows, times)
 
-    # Wind is hourly, so use each hour's value for its second half too.
-    inputs["wind"] = inputs["wind"].ffill(limit=1)
+    # Wind and auction prices are hourly, so use each hour's value for its second half too.
+    inputs[["wind", "auction"]] = inputs[["wind", "auction"]].ffill(limit=1)
+
+    # The last hour belongs to the next auction, which hasn't happened yet. Copy the hour before.
+    inputs.iloc[-2:, inputs.columns.get_loc("auction")] = inputs["auction"].iloc[-3]
     return inputs
+
+
+def known_prices(conn, day):
+    """Return the last 8 days of actual prices that were known at the day's decision time."""
+    decision = decision_time(day)
+    times = pd.date_range(end=decision - pd.Timedelta(minutes=30), periods=8 * 48, freq="30min")
+    rows = conn.execute(
+        "SELECT start_time, price FROM prices WHERE start_time BETWEEN ? AND ?", _first_last(times)
+    )
+    return _to_series(rows, times)
 
 
 def is_downloaded(conn, name):

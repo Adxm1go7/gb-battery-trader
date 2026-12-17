@@ -39,6 +39,12 @@ def source(monkeypatch):
         published = times.normalize() - pd.Timedelta(hours=7)
         return pd.DataFrame({"start_time": times, "publish_time": published, "value": 5.0})
 
+    def auction(start, end):
+        record(("auction", start))
+        times = pd.date_range(start, end, freq="1h", inclusive="left", tz="UTC")
+        published = times.normalize() - pd.Timedelta(hours=12)
+        return pd.DataFrame({"start_time": times, "publish_time": published, "value": 70.0})
+
     def daily(kind):
         def fetch_one(day):
             record((kind, day))
@@ -49,6 +55,7 @@ def source(monkeypatch):
 
     monkeypatch.setattr(fetch, "fetch_prices", prices)
     monkeypatch.setattr(fetch, "fetch_solar_forecast", solar)
+    monkeypatch.setattr(fetch, "fetch_auction_prices", auction)
     monkeypatch.setattr(fetch, "fetch_demand_forecast", daily("demand"))
     monkeypatch.setattr(fetch, "fetch_wind_forecast", daily("wind"))
     return source

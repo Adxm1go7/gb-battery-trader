@@ -69,3 +69,19 @@ def test_a_missing_wind_hour_stays_missing(conn):
     hourly = half_hours(DAY)[::2].delete(1)  # nothing for 01:00
     db.save_forecasts(conn, "wind", forecast("2026-12-06 15:30", range(23), hourly))
     assert list(db.inputs_for(conn, DAY)["wind"][:6].isna()) == [False, False, True, True, False, False]
+
+
+def test_last_auction_hour_is_unknown_so_it_copies_the_hour_before(conn):
+    hourly = half_hours(DAY)[::2]
+    db.save_forecasts(conn, "auction", forecast("2026-12-06 12:00", range(23), hourly[:-1]))
+    db.save_forecasts(conn, "auction", forecast("2026-12-07 12:00", 999, hourly[-1:]))  # too late
+
+    assert list(db.inputs_for(conn, DAY)["auction"][-4:]) == [22, 22, 22, 22]
+
+
+def test_known_prices_stop_at_the_decision_time(conn):
+    times = half_hours("2026-12-06")
+    db.save_prices(conn, pd.DataFrame({"start_time": times, "price": 80.0}))
+
+    # The 17:00 half-hour has just finished at 17:30. The 17:30 one has not.
+    assert db.known_prices(conn, DAY).index[-1] == pd.Timestamp("2026-12-06 17:00", tz="UTC")

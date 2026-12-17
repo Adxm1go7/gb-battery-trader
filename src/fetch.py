@@ -1,4 +1,6 @@
-"""Download electricity market data from Elexon."""
+"""Download electricity market data from Elexon and NESO."""
+
+import io
 
 import pandas as pd
 import requests
@@ -6,6 +8,7 @@ import requests
 from src.days import decision_time, half_hours
 
 ELEXON_URL = "https://data.elexon.co.uk/bmrs/api/v1"
+AUCTION_URL = "https://api.neso.energy/datastore/dump/4f27eea5-7038-4f73-9740-e3e4ad47c26a"
 
 
 def fetch_prices(start, end):
@@ -46,6 +49,27 @@ def fetch_solar_forecast(start, end):
     )
     solar = solar[solar["psrType"] == "Solar"]
     return _tidy_forecast(solar, "quantity")
+
+
+def fetch_auction_prices(start, end):
+    """Return the hourly day-ahead auction prices (£/MWh) between two UTC dates.
+
+    Each auction covers one day in Paris time and is held the morning before. The data
+    doesn't say when it was published, so we assume 12:00 UTC the day before.
+    """
+    response = requests.get(AUCTION_URL, timeout=60)
+    response.raise_for_status()
+    auction = pd.read_csv(io.StringIO(response.text))
+
+    start_time = pd.to_datetime(auction["Date"] + " " + auction["Delivery Period"].str[:5], utc=True)
+    paris_day = start_time.dt.tz_convert("Europe/Paris").dt.strftime("%Y-%m-%d")
+    auction = pd.DataFrame({
+        "start_time": start_time,
+        "publish_time": pd.to_datetime(paris_day, utc=True) - pd.Timedelta(hours=12),
+        "value": auction["Price"],
+    })
+    in_range = (start_time >= pd.Timestamp(start, tz="UTC")) & (start_time < pd.Timestamp(end, tz="UTC"))
+    return auction[in_range].reset_index(drop=True)
 
 
 def _get(path, params):

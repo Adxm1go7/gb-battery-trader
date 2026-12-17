@@ -106,3 +106,24 @@ def test_solar_forecast_leaves_out_wind(elexon):
     ])
 
     assert list(fetch.fetch_solar_forecast("2026-12-07", "2026-12-08")["value"]) == [900.5]
+
+
+def test_auction_prices_get_the_publish_time_of_their_auction(monkeypatch):
+    reply = requests.Response()
+    reply.status_code = 200
+    reply._content = (
+        "Date,Delivery Period,Price\n"
+        "2026-07-07,21:00 - 22:00,70.0\n"
+        "2026-07-07,22:00 - 23:00,75.0\n"  # midnight in Paris: the next day's auction
+        "2026-12-07,22:00 - 23:00,80.0\n"
+        "2026-12-07,23:00 - 00:00,85.0\n"  # midnight in Paris in winter
+        "2026-12-20,10:00 - 11:00,99.0\n"
+    ).encode()
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: reply)
+
+    auction = fetch.fetch_auction_prices("2026-07-01", "2026-12-10")
+
+    assert list(auction["value"]) == [70.0, 75.0, 80.0, 85.0]
+    assert [str(t)[:16] for t in auction["publish_time"]] == [
+        "2026-07-06 12:00", "2026-07-07 12:00", "2026-12-06 12:00", "2026-12-07 12:00",
+    ]

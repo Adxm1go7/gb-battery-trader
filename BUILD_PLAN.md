@@ -36,7 +36,7 @@ Elexon paths start with `https://data.elexon.co.uk/bmrs/api/v1`.
 | Demand forecast | `/forecast/demand/day-ahead/history` | Ask by publish time. Use `boundary` = `N` |
 | Wind forecast | `/forecast/generation/wind/history` | Ask by publish time. Hourly |
 | Solar forecast | `/forecast/generation/wind-and-solar/day-ahead` | Published about 16:45 UTC the day before |
-| Day-ahead auction price | NESO: "Day-Ahead Power Exchange prices (Nord Pool)" | Hourly, from Sept 2021. Confirm its time zone and publish time before use |
+| Day-ahead auction price | NESO: "Day-Ahead Power Exchange prices (Nord Pool)" | Hourly, from Sept 2021. Times are UTC. Publish time isn't given, so assume 12:00 UTC the day before. The last hour of the UK day belongs to the next auction, so it is unknown at decision time |
 
 ## Files
 
@@ -85,10 +85,10 @@ tests/
 **Done when:** a public link works. It can go on your CV from here.
 
 ### 5. Forecast and optimiser
-- [ ] Baselines: same price as yesterday (using the latest prices known at decision time), and the day-ahead auction price
-- [ ] Random forest using demand, wind, solar, time, weekday, season and recent prices
-- [ ] Train on older days, test on newer ones. Never shuffle
-- [ ] Feed each forecast into `best_schedule`
+- [x] Baselines: same price as yesterday (using the latest prices known at decision time), and the day-ahead auction price
+- [x] Random forest using demand, wind, solar, time, weekday, season and recent prices
+- [x] Train on older days, test on newer ones. Never shuffle
+- [x] Feed each forecast into `best_schedule`
 
 **Done when:** you have average price error and profit for all three forecasts.
 **Understand:** why can a forecast with a bigger price error still make more money?

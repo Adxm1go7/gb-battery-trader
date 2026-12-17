@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 RESULTS = Path(__file__).parent / "results"
-RULE, BEST = "Fixed-time rule", "Best possible"
+ML, BEST = "Optimiser (ML)", "Best possible"
 SLIM, WIDE = 704, 1200  # section widths in pixels
 
 
@@ -23,7 +23,7 @@ def pounds(amount):
     return f"{'-' if amount < 0 else ''}£{abs(amount):,.0f}"
 
 
-def draw_day(table, strategy):
+def draw_day(table, strategy, price_range):
     """Draw one day's prices, marking when the battery charged and discharged."""
     # Number the half-hours instead of using clock times, because 01:00 happens
     # twice on the day the clocks go back.
@@ -31,16 +31,18 @@ def draw_day(table, strategy):
     labels = uk_time.dt.strftime("%H:%M")
     ticks = table.index[(uk_time.dt.minute == 0) & (uk_time.dt.hour % 3 == 0)]
 
-    # Fix the price scale, so that two charts of the same day line up exactly.
-    low, high = table["price"].min(), table["price"].max()
-    gap = max((high - low) * 0.08, 1)
-
     fig = go.Figure()
     fig.add_scatter(
-        x=table.index, y=table["price"], customdata=labels, name="Price", mode="lines",
+        x=table.index, y=table["price"], customdata=labels, name="Actual price", mode="lines",
         line={"color": "#8a8a8a", "width": 2},
         hovertemplate="%{customdata}: £%{y:.2f}<extra></extra>",
     )
+    if f"{strategy} forecast" in table:
+        fig.add_scatter(
+            x=table.index, y=table[f"{strategy} forecast"], name="Forecast price", mode="lines",
+            line={"color": "#6a4ce2", "width": 2, "dash": "dot"},
+            hovertemplate="Forecast: £%{y:.2f}<extra></extra>",
+        )
     for action, name, color, symbol in [
         (1, "Charging (buying)", "#2a78d6", "triangle-down"),
         (-1, "Discharging (selling)", "#eb6834", "triangle-up"),
@@ -51,12 +53,21 @@ def draw_day(table, strategy):
             marker={"color": color, "symbol": symbol, "size": 13, "line": {"color": "white", "width": 1}},
         )
     fig.update_layout(
-        height=400, margin={"l": 0, "r": 0, "t": 40, "b": 0}, hovermode="x",
-        legend={"orientation": "h", "y": 1.12, "x": 0},
+        height=420, margin={"l": 0, "r": 0, "t": 60, "b": 0}, hovermode="x",
+        legend={"orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0},
         xaxis={"title": "UK time", "tickvals": ticks, "ticktext": labels[ticks], "showgrid": False},
-        yaxis={"title": "Price (£/MWh)", "range": [low - gap, high + gap]},
+        yaxis={"title": "Price (£/MWh)", "range": price_range},
     )
     return fig
+
+
+def shared_range(table, strategies):
+    """Return one price scale that fits every line, so charts of the same day line up."""
+    forecasts = [f"{name} forecast" for name in strategies if f"{name} forecast" in table]
+    prices = table[["price", *forecasts]]
+    low, high = prices.min().min(), prices.max().max()
+    gap = max((high - low) * 0.08, 1)
+    return [low - gap, high + gap]
 
 
 def centred(width):
@@ -82,13 +93,24 @@ with centred(SLIM):
     )
 
     st.subheader(f"Results over {len(profits)} days")
-    left, middle, right = st.columns(3)
-    left.metric(f"{RULE}, all days", f"£{totals[RULE] / 1e6:.2f}m")
-    middle.metric(f"{BEST}, all days", f"£{totals[BEST] / 1e6:.2f}m")
-    right.metric("Share captured by the rule", f"{totals[RULE] / totals[BEST]:.0%}")
-    st.caption(
-        f"**{RULE}** buys 02:00-04:00 and sells 17:00-19:00 every day. "
-        f"**{BEST}** knows every price in advance, so it is the most any strategy here could make."
+    st.dataframe(
+        pd.DataFrame({
+            "Strategy": totals.index,
+            "Profit": totals.map(pounds),
+            "Share of best possible": totals / totals[BEST] * 100,
+            "Losing days": (profits < 0).sum(),
+        }),
+        hide_index=True,
+        column_config={
+            "Share of best possible": st.column_config.ProgressColumn(format="%.0f%%", max_value=100)
+        },
+    )
+    st.markdown(
+        "- **Fixed-time rule** buys 02:00-04:00 and sells 17:00-19:00 every day.\n"
+        "- **Optimisers** get a price forecast the evening before, then pick the most profitable times. "
+        "They differ only in the forecast: *yesterday* reuses the latest known prices, *auction* uses the "
+        "day-ahead auction's prices, and *ML* is a random forest trained on past days.\n"
+        "- **Best possible** knows every price in advance, so it is the most any strategy here could make."
     )
 
     st.subheader("Compare two strategies on one day")
@@ -108,11 +130,17 @@ else:
     })
 
     names = list(profits.columns)
-    for column, side, default in zip(centred(WIDE).columns(2, gap="large"), ["First", "Second"], [RULE, BEST]):
-        with column:
-            strategy = st.selectbox(f"{side} strategy", names, index=names.index(default))
-            st.metric(strategy, pounds(profits.loc[str(day), strategy]))
-            st.plotly_chart(draw_day(table, strategy), config={"displayModeBar": False}, key=side)
+    columns = centred(WIDE).columns(2, gap="large")
+    strategies = [
+        column.selectbox(f"{side} strategy", names, index=names.index(default))
+        for column, side, default in zip(columns, ["First", "Second"], [ML, BEST])
+    ]
+    price_range = shared_range(table, strategies)
+    for side, (column, strategy) in enumerate(zip(columns, strategies)):
+        column.metric(strategy, pounds(profits.loc[str(day), strategy]))
+        column.plotly_chart(
+            draw_day(table, strategy, price_range), config={"displayModeBar": False}, key=f"chart {side}"
+        )
         numbers[strategy] = table[strategy].map({1: "Charging", 0: "", -1: "Discharging"})
 
     with centred(SLIM).expander("See the numbers"):
