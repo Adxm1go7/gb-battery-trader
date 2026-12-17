@@ -51,8 +51,8 @@ tests/
 ## Steps
 
 ### 1. First data
-- [ ] `fetch_prices(start, end) -> DataFrame` with `start_time` (UTC) and `price`
-- [ ] Plot one week
+- [x] `fetch_prices(start, end) -> DataFrame` with `start_time` (UTC) and `price`
+- [x] Plot one week
 
 **Done when:** the chart shows a daily pattern with no unexplained gaps.
 **Understand:** why are prices usually higher in the early evening?
