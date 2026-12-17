@@ -4,4 +4,6 @@ matplotlib
 streamlit
 plotly
 scikit-learn
+google-genai
+python-dotenv
 pytest
