@@ -109,3 +109,9 @@ def test_explains_every_strategy_in_the_table(page):
     text = " ".join(block.value for block in page.markdown)
     for strategy in page.dataframe[0].value["Strategy"]:
         assert f"**{strategy}:**" in text
+
+
+def test_credits_both_data_sources(page):
+    footer = page.caption[-1].value
+    assert "Elexon" in footer
+    assert "National Energy System Operator" in footer

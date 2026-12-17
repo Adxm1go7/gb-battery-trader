@@ -162,5 +162,6 @@ else:
 centred(SLIM).caption(
     "Limitations: ignores trading fees and battery wear. Prices are averages of short-term trades, "
     "so a real trader might not get exactly these prices. "
-    "Contains BMRS data © Elexon Limited copyright and database right 2026."
+    "Contains BMRS data © Elexon Limited copyright and database right 2026. "
+    "Day-ahead auction prices supported by National Energy System Operator open data."
 )
