@@ -7,9 +7,9 @@ import requests
 from src import fetch
 
 
-def row(start_time, price, provider="APXMIDP"):
+def row(start_time, price, provider="APXMIDP", volume=1000.0):
     """One price, in the format Elexon sends it."""
-    return {"startTime": start_time, "dataProvider": provider, "price": price}
+    return {"startTime": start_time, "dataProvider": provider, "price": price, "volume": volume}
 
 
 @pytest.fixture
@@ -46,6 +46,17 @@ def test_ignores_the_provider_that_reports_zero(elexon):
     assert list(prices["price"]) == [90.0]
 
 
+def test_drops_a_zero_price_with_no_trades_but_keeps_a_real_one(elexon):
+    elexon([
+        row("2026-12-07T00:00:00Z", 0.0, volume=0.0),
+        row("2026-12-07T00:30:00Z", 0.0, volume=1442.8),
+    ])
+
+    prices = fetch.fetch_prices("2026-12-07", "2026-12-08")
+
+    assert list(prices["start_time"]) == [pd.Timestamp("2026-12-07 00:30", tz="UTC")]
+
+
 def test_leaves_out_the_end_time(elexon):
     elexon([row("2026-12-07T23:30:00Z", 70.0), row("2026-12-08T00:00:00Z", 60.0)])
 
@@ -59,3 +70,39 @@ def test_stops_if_elexon_returns_an_error(elexon):
 
     with pytest.raises(requests.HTTPError):
         fetch.fetch_prices("2026-12-07", "2026-12-08")
+
+
+def test_demand_forecast_keeps_only_the_day_asked_for(elexon):
+    elexon([
+        {"startTime": t, "publishTime": "2026-12-06T17:17:00Z", "boundary": b, "nationalDemand": v}
+        for t, b, v in [
+            ("2026-12-06T23:30:00Z", "N", 1),
+            ("2026-12-07T00:00:00Z", "N", 2),
+            ("2026-12-07T00:00:00Z", "B1", 3),  # one region, not the whole country
+            ("2026-12-08T00:00:00Z", "N", 4),
+        ]
+    ])
+
+    demand = fetch.fetch_demand_forecast("2026-12-07")
+
+    assert list(demand.columns) == ["start_time", "publish_time", "value"]
+    assert list(demand["value"]) == [2]
+    assert demand["publish_time"].iloc[0] == pd.Timestamp("2026-12-06 17:17", tz="UTC")
+
+
+def test_wind_forecast_keeps_only_the_day_asked_for(elexon):
+    elexon([
+        {"startTime": t, "publishTime": "2026-12-06T15:30:00Z", "generation": v}
+        for t, v in [("2026-12-06T23:00:00Z", 1), ("2026-12-07T00:00:00Z", 2), ("2026-12-08T00:00:00Z", 3)]
+    ])
+
+    assert list(fetch.fetch_wind_forecast("2026-12-07")["value"]) == [2]
+
+
+def test_solar_forecast_leaves_out_wind(elexon):
+    elexon([
+        {"startTime": "2026-12-07T12:00:00Z", "publishTime": "2026-12-06T16:45:00Z", "psrType": p, "quantity": v}
+        for p, v in [("Solar", 900.5), ("Wind Offshore", 5000), ("Wind Onshore", 3000)]
+    ])
+
+    assert list(fetch.fetch_solar_forecast("2026-12-07", "2026-12-08")["value"]) == [900.5]

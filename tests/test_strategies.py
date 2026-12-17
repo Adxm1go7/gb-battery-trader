@@ -5,21 +5,14 @@ import pandas as pd
 import pytest
 
 from src.battery import Battery, simulate
+from src.days import half_hours
 from src.strategies import best_schedule, rule_schedule
 
 BATTERY = Battery()
 
 
-def uk_day(date):
-    """Every half-hour of one UK day, in UTC."""
-    start = pd.Timestamp(date, tz="Europe/London")
-    end = start + pd.DateOffset(days=1)
-    times = pd.date_range(start, end, freq="30min", inclusive="left")
-    return pd.Series(times.tz_convert("UTC"))
-
-
 @pytest.mark.parametrize(
-    "date, half_hours",
+    "date, count",
     [
         ("2026-12-07", 48),
         ("2026-07-07", 48),
@@ -27,12 +20,12 @@ def uk_day(date):
         ("2026-10-25", 50),  # clocks go back
     ],
 )
-def test_rule_uses_the_same_uk_times_every_day(date, half_hours):
-    times = uk_day(date)
+def test_rule_uses_the_same_uk_times_every_day(date, count):
+    times = pd.Series(half_hours(date))
     schedule = rule_schedule(times)
     uk = times.dt.tz_convert("Europe/London").dt.strftime("%H:%M")
 
-    assert len(schedule) == half_hours
+    assert len(schedule) == count
     assert [t for t, s in zip(uk, schedule) if s == 1] == ["02:00", "02:30", "03:00", "03:30"]
     assert [t for t, s in zip(uk, schedule) if s == -1] == ["17:00", "17:30", "18:00", "18:30"]
 

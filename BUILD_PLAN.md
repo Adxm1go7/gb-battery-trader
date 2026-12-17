@@ -18,7 +18,7 @@ Every strategy returns the same thing: a schedule for one day. One simulator sco
 
 | Topic | Decision |
 |---|---|
-| Trading price | Elexon Market Index, provider `APXMIDP`. The other provider, `N2EXMIDP`, returned £0 when checked, so filter it out |
+| Trading price | Elexon Market Index, provider `APXMIDP`. The other provider, `N2EXMIDP`, returned £0 when checked, so filter it out. Also drop any `APXMIDP` price with zero volume: it shows £0 but means no trades |
 | Decision time | 17:30 UTC the day before. Use only data published by then |
 | Trading day | UK calendar day. Usually 48 half-hours, but 46 or 50 when clocks change. Store times in UTC |
 | Full cycle | Buy 100 MWh over 4 half-hours, sell 85 MWh over 4 half-hours (25 MWh in, 21.25 MWh out each) |
@@ -43,6 +43,7 @@ Elexon paths start with `https://data.elexon.co.uk/bmrs/api/v1`.
 ```
 src/fetch.py       download data          src/forecast.py    price forecasts
 src/db.py          SQLite read/write      src/llm.py         LLM strategy
+src/days.py        UK days, decision time src/load.py        download everything
 src/battery.py     simulator              src/compare.py     run all strategies
 src/strategies.py  rule and optimiser     app.py             dashboard
 tests/
@@ -69,10 +70,10 @@ tests/
 `best_schedule` does two jobs: with actual prices it gives the perfect-foresight ceiling, and with forecast prices it is the optimiser.
 
 ### 3. Full data pipeline
-- [ ] Load 2 years of prices and forecasts into SQLite, keeping each forecast's `publish_time`
-- [ ] Make it safe to stop and rerun without creating duplicates
-- [ ] `inputs_for(day)`: return only data published by the decision time
-- [ ] Report missing data. Skip incomplete days for every strategy
+- [x] Load 2 years of prices and forecasts into SQLite, keeping each forecast's `publish_time`
+- [x] Make it safe to stop and rerun without creating duplicates
+- [x] `inputs_for(day)`: return only data published by the decision time
+- [x] Report missing data. Skip incomplete days for every strategy
 
 **Tests:** a forecast published at 17:31 UTC is excluded. Running the load twice adds no rows.
 **Understand:** what is data leakage, and how does `publish_time` prevent it?
