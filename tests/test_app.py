@@ -103,3 +103,9 @@ def test_picks_up_new_results_without_a_restart(tmp_path):
 
     assert not page.exception
     assert len(page.dataframe[0].value) == 5
+
+
+def test_explains_every_strategy_in_the_table(page):
+    text = " ".join(block.value for block in page.markdown)
+    for strategy in page.dataframe[0].value["Strategy"]:
+        assert f"**{strategy}:**" in text

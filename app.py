@@ -9,6 +9,18 @@ import streamlit as st
 
 RESULTS = Path(__file__).parent / "results"
 ML, BEST = "Optimiser (ML)", "Best possible"
+EXPLANATIONS = {
+    "Fixed-time rule": "buys 02:00-04:00 and sells 17:00-19:00 every day, whatever the price.",
+    "Optimiser (yesterday)": "expects the latest known prices, usually yesterday's, to repeat.",
+    "Optimiser (auction)": "expects the prices set in the day-ahead auction, where companies trade "
+    "electricity the morning before. This is the benchmark for the ML model to beat.",
+    "Optimiser (ML)": "uses a machine learning model (a random forest) that predicts prices from "
+    "demand, wind and solar forecasts, the time and recent prices.",
+    "Optimiser (ML + auction)": "gives the same model the auction prices too, to test whether it "
+    "knows anything the auction doesn't.",
+    "Best possible": "sees the real prices in advance. This is impossible in real life, but it "
+    "shows the most any strategy here could make.",
+}
 SLIM, WIDE = 704, 1200  # section widths in pixels
 
 
@@ -107,12 +119,11 @@ with centred(SLIM):
             "Share of best possible": st.column_config.ProgressColumn(format="%.0f%%", max_value=100)
         },
     )
+    st.markdown("**What each strategy does**")
+    st.markdown("\n".join(f"- **{name}:** {EXPLANATIONS[name]}" for name in totals.index))
     st.markdown(
-        "- **Fixed-time rule** buys 02:00-04:00 and sells 17:00-19:00 every day.\n"
-        "- **Optimisers** get a price forecast the evening before, then pick the most profitable times. "
-        "They differ only in the forecast: *yesterday* reuses the latest known prices, *auction* uses the "
-        "day-ahead auction's prices, and *ML* is a random forest trained on past days.\n"
-        "- **Best possible** knows every price in advance, so it is the most any strategy here could make."
+        "All four optimisers pick the most profitable times for the prices they expect. "
+        "Only the price forecast is different, so the table shows which forecast is most useful."
     )
 
     st.subheader("Compare two strategies on one day")
