@@ -22,6 +22,12 @@ Tested on 343 days (16 Dec 2025 to 15 Dec 2026). The year before was used only f
 
 **LLM finding:** Gemma 4 12B saw the same table as the optimisers, including the auction prices and the ML forecast, yet did worse than following either one. It traded 4 slots on nearly every day, even when the price gap couldn't cover the 15% energy loss. Its first plan broke the battery's rules on 15 of 343 days; each was fixed on one retry.
 
+## What didn't work
+
+**Correcting the auction price.** Instead of predicting the whole price, I trained the random forest to predict only how far the actual price lands from the auction price, then added that to the auction. On the validation months (Sep to Dec 2025), it made the forecast worse: an average error of £11.22/MWh against £10.16 for the auction alone, and 79.6% of the best possible profit against 80.4%. A cautious version with larger tree leaves scored £10.45, and a simple average correction for each time of day scored £10.00, an improvement too small to count.
+
+The auction's errors average almost zero, but they are large (typically £15 to £52/MWh) and come from events after it closes, such as outages and forecast changes, which no 17:30 input can see. With nothing real to learn, the model learned noise. Since this was rejected on validation, the test year was never run with it.
+
 ## How it works
 
 1. **Data:** half-hourly prices and demand, wind and solar forecasts from Elexon, plus day-ahead auction prices from NESO, stored in SQLite.
