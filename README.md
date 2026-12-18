@@ -2,6 +2,8 @@
 
 A backtest of a virtual grid battery trading in the Great Britain electricity market. It compares a fixed schedule, an optimiser driven by different price forecasts, and an LLM, all on the same days and with the same battery.
 
+**Live dashboard:** https://gb-battery-trader.streamlit.app
+
 ## Results
 
 Tested on 343 days (16 Dec 2025 to 15 Dec 2026). The year before was used only for training and design choices.
@@ -50,7 +52,7 @@ Tested on 343 days (16 Dec 2025 to 15 Dec 2026). The year before was used only f
 ```bash
 python -m venv .venv
 .venv\Scripts\activate             # Windows. On Mac or Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt alone is enough for the dashboard
 
 python -m src.load                 # download 2 years of data (about 10 minutes)
 python -m src.compare              # run every strategy and save the results

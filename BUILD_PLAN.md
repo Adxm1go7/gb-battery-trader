@@ -80,7 +80,7 @@ tests/
 
 ### 4. Dashboard: first version to show people
 - [x] Streamlit page: pick a day, see prices, battery activity and profit for the rule and the ceiling
-- [ ] Put it online, reading a small results file instead of the full database
+- [x] Put it online, reading a small results file instead of the full database (https://gb-battery-trader.streamlit.app)
 
 **Done when:** a public link works. It can go on your CV from here.
 
